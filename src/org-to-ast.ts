@@ -2,13 +2,25 @@ import { parse as orga } from 'orga';
 import traverse from 'traverse';
 import { StructuredSource } from 'structured-source';
 import { nodeTypes, Loc } from './mapping';
-import { TxtNode } from "@textlint/ast-node-types";
+import type { TxtNodeRange, TxtNodeLocation } from "@textlint/ast-node-types";
+
+// OrgNode is an orga node being rewritten in place into a textlint TxtNode.
+type OrgNode = {
+  type?: string;
+  parent?: unknown;
+  position?: Loc;
+  loc?: TxtNodeLocation;
+  range?: TxtNodeRange;
+  raw?: string;
+  value?: unknown;
+  url?: string;
+};
 
 export function parse(org: string): any { // eslint-disable-line
   // TODO: Define return value type.
   const ast = orga(org);
   const src = new StructuredSource(org);
-  traverse(ast).forEach(function (node: TxtNode) {
+  traverse(ast).forEach(function (node: OrgNode) {
     if (this.notLeaf) {
       delete node.parent;
 
@@ -23,8 +35,7 @@ export function parse(org: string): any { // eslint-disable-line
 
       // map `range`, `loc` and `raw` to node
       if (typeof node.position === 'object') {
-        const position = node.position as Loc;
-        // Maybe prefer `const { position } = node;`, pure functional. But can't resolve eslint caution...
+        const { position } = node;
 
         // TxtNode's line start with 1
         // TxtNode's column start with 0
