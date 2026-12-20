@@ -1,11 +1,11 @@
-import assert from 'power-assert';
+import { assert, describe, it } from 'vitest';
 import path from 'path';
 import { TextlintKernel } from '@textlint/kernel';
 import fs from 'fs';
 import { parse } from '../src/org-to-ast';
 import OrgPlugin from '../src/index';
-
-const Syntax = require('../src/mapping').nodeTypes;
+import { nodeTypes as Syntax } from '../src/mapping';
+import maxComma from 'textlint-rule-max-comma';
 
 describe('OrgProcessor-test', () => {
   describe('#parse', () => {
@@ -142,9 +142,7 @@ This is text.
           options,
         },
       ],
-      rules: [
-        { ruleId: 'textlint-rule-max-comma', rule: require('textlint-rule-max-comma').default },
-      ],
+      rules: [{ ruleId: 'textlint-rule-max-comma', rule: maxComma }],
     });
   };
 

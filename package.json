@@ -23,7 +23,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepublish": "npm run --if-present build",
-    "test": "mocha \"test/**/*.{js,ts}\"",
+    "test": "vitest run",
     "typecheck": "tsc -p test/tsconfig.json",
     "watch": "tsc -p tsconfig.json --watch",
     "lint": "oxlint --type-aware --deny-warnings src",
@@ -40,18 +40,14 @@
     "@textlint/ast-tester": "^16.1.4",
     "@textlint/kernel": "^16.1.4",
     "@textlint/types": "^16.1.4",
-    "@types/mocha": "^10.0.10",
     "@types/node": "^22.20.8",
-    "@types/power-assert": "^1.5.3",
     "@types/traverse": "^0.6.37",
-    "mocha": "^12.0.3",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
-    "power-assert": "^1.6.1",
     "textlint-rule-max-comma": "^4.0.0",
-    "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12.0"

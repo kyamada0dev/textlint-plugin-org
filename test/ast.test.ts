@@ -1,4 +1,4 @@
-import assert from 'power-assert';
+import { assert, describe, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { test, isTxtAST } from '@textlint/ast-tester';
@@ -9,7 +9,7 @@ describe('Compliance tests', function () {
     it('should have position', function () {
       const AST = parse('text');
       test(AST); // if the AST is invalid, then throw Error
-      assert(isTxtAST(AST) === true);
+      assert.isTrue(isTxtAST(AST));
       assert(typeof AST.position === 'object');
       assert(typeof AST.position.start === 'object');
       assert(typeof AST.position.start.line === 'number');

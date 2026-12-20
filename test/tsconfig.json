@@ -5,7 +5,7 @@
     "composite": false,
     "noEmit": true,
     "allowJs": true,
-    "types": ["node", "mocha"]
+    "types": ["node"]
   },
   "include": ["../src/**/*", "./**/*"]
 }
