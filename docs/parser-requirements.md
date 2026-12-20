@@ -1,14 +1,14 @@
 # Org Parser Requirements for textlint-plugin-org
 
-This document is the handoff for replacing the `orga` JavaScript parser with a
-reimplementation (planned: `orga-rust`). It states what the plugin needs from
-an Org parser, which defects of `orga` the replacement must fix, and how to
-verify a replacement with the test suites in this repository.
+This document describes the Org parser behind the plugin: what the plugin
+needs from it, how the parser is integrated, and how to verify a new parser
+version with the test suites in this repository.
 
-Status as of 2026-12-20: the plugin runs on `orga` 5.0.0 with workarounds
-(branch `chore/update-dependencies`). `orga` 4.x and 5.0.0 fail on common
-inputs (see [Known orga defects](#known-orga-defects)), so the choice of parser
-is on hold until the reimplementation is usable.
+Status as of 2026-12-20: the plugin parses with `orga-wasm` 0.1.0, the
+WebAssembly build of [orga-rust](https://github.com/kyamada0dev/orga-rust), a
+Rust port of `orga` that fixes the defects listed in
+[Why orga was replaced](#why-orga-was-replaced). `orga-wasm` 0.1.0 meets every
+[requirement](#requirements).
 
 ## How the plugin uses the parser
 
@@ -18,22 +18,40 @@ is on hold until the reimplementation is usable.
   `preProcess`. That is the only place the parser is called:
 
   ```ts
-  import { parse as orga } from 'orga';
-  const ast = orga(text);
+  import { parse as orgaParse } from 'orga-wasm';
+  const ast = orgaParse(org, { textlint: true });
   ```
+
+  The `textlint` option returns blocks, drawers and LaTeX environments as
+  leaves and keeps every `value` a string (requirements 5 and 7).
 
 - `src/org-to-ast.ts` walks the parser AST in place and turns it into a
   textlint AST (TxtAST): it maps node types (`src/mapping.ts`), sets `range`,
   `loc` and `raw`, and removes what textlint cannot handle.
-- `preProcess` may return a Promise in textlint 16, so an asynchronous
-  initialization (for example, loading WebAssembly) is acceptable. A
-  synchronous `parse(text)` keeps the integration simplest.
+
+### Dependency
+
+`orga-wasm` is not on the npm registry. `package.json` points at the tarball
+attached to an orga-rust GitHub Release:
+
+```json
+"orga-wasm": "https://github.com/kyamada0dev/orga-rust/releases/download/v0.1.0/orga-wasm-0.1.0.tgz"
+```
+
+- `package-lock.json` records the tarball's integrity hash, and npm refuses a
+  download that does not match. orga-rust's release workflow never replaces
+  a published asset; fixes ship as new versions.
+- Users who install the plugin download `orga-wasm` from the same URL. The
+  orga-rust repository must stay public.
+- Dependabot does not update URL dependencies. Update `orga-wasm` by hand, as
+  described in [Updating orga-wasm](#updating-orga-wasm).
 
 ## AST contract
 
-A replacement that returns the same AST shape as `orga` 5.0.0 for the fields
-below can be swapped in by changing only the import. Any other shape needs a
-matching change in `src/org-to-ast.ts` and `src/mapping.ts`.
+`orga-wasm` returns the `orga` tree shape. A parser that returns the same
+shape for the fields below can be swapped in by changing only the import. Any
+other shape needs a matching change in `src/org-to-ast.ts` and
+`src/mapping.ts`.
 
 ### Every node
 
@@ -42,7 +60,7 @@ matching change in `src/org-to-ast.ts` and `src/mapping.ts`.
 | `type`                                         | string         | Node type, see the table below. Only nodes have a string `type`.                                                       |
 | `children`                                     | array of nodes | Present on parent nodes only.                                                                                          |
 | `position.start.offset`, `position.end.offset` | number         | **Offsets in UTF-16 code units** into the input string, end exclusive. Required on every node that covers source text. |
-| `position.start.line`, `.column` (and end)     | number         | 1-based. Optional for the plugin, which derives `loc` from offsets.                                                    |
+| `position.start.line`, `.column` (and end)     | number         | 1-based. Not used by the plugin, which derives `loc` from offsets.                                                     |
 | `value`                                        | string         | Optional. Must be a string when present.                                                                               |
 
 [IMPORTANT] Offsets must count UTF-16 code units, as JavaScript string indices
@@ -67,21 +85,19 @@ plugin; byte offsets shift every position after the first non-ASCII character.
 | `link`                              | `path.value`: link target | `Link` (`url` is set from `path.value`) |
 | `footnote` (definition)             |                           | `FootnoteReference`                     |
 
-Every other node with a position becomes `UNKNOWN`. Nodes the plugin treats
-specially:
+Every other node with a position becomes `UNKNOWN`. Nodes that need attention:
 
-| Parser node                                                                                                                                   | Handling in the plugin                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `drawer`, `latex` (environment)                                                                                                               | Kept as leaves with their `value`, children removed, so their contents are not linted. |
-| `emptyLine`                                                                                                                                   | Removed.                                                                               |
-| `newline`, `section`, `stars`, `todo`, `tags`, `keyword`, `planning`, `list.item.bullet`, table nodes, `opening`, `closing`, `link.path`, ... | Become `UNKNOWN`. Text inside table cells and link descriptions stays `Str`.           |
+| Parser node                                                                                                                                   | Handling                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `drawer`, `latex` (environment)                                                                                                               | Leaves with their `value` (from the parser's `textlint` option), so their contents are not linted. |
+| `emptyLine`                                                                                                                                   | Removed by the plugin.                                                                             |
+| `newline`, `section`, `stars`, `todo`, `tags`, `keyword`, `planning`, `list.item.bullet`, table nodes, `opening`, `closing`, `link.path`, ... | Become `UNKNOWN`. Text inside table cells and link descriptions stays `Str`.                       |
 
 ## Requirements
 
-A replacement parser MUST:
+The parser MUST:
 
-1. **Parse every input without throwing**, including the inputs listed in
-   [Known orga defects](#known-orga-defects). Return a best-effort AST for
+1. **Parse every input without throwing.** Return a best-effort AST for
    malformed Org text (for example, an unclosed block becomes text).
 2. **Have no recursion limit tied to document size.** Documents of tens of
    thousands of lines of headings, list items or table rows must parse.
@@ -103,21 +119,40 @@ A replacement parser MUST:
 
 The test suites below check all of these.
 
-## Known orga defects
+## Plugin-side handling
 
-Reported upstream as [orgapp/orgajs#352](https://github.com/orgapp/orgajs/issues/352)
-(open, no response as of 2026-12-20), plus findings from this repository.
+These parts of `src/org-to-ast.ts` remain on purpose:
 
-| Input                                                   | 2.4.9                      | 3.2.1        | 4.7.1                      | 5.0.0                      |
-| ------------------------------------------------------- | -------------------------- | ------------ | -------------------------- | -------------------------- |
-| `* TODO` (keyword, no title)                            | ok                         | ok           | throws                     | throws                     |
-| `* TODOリスト`, `* TODOS for next week`                 | ok                         | ok           | throws                     | throws                     |
-| List item whose link description wraps to the next line | ok                         | throws       | throws                     | throws                     |
-| 2,000-row table                                         | ok                         | ok           | throws                     | throws                     |
-| About 1,000 lines of headings or list items             | ok (fails at 4,000-16,000) | ok (32,000+) | throws                     | throws                     |
-| CRLF line endings                                       | ok (`\r` left in text)     | ok           | stops after the first line | stops after the first line |
+| Handling                                                         | Reason                                                                                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Convert only objects with a string `type`                        | Guard for requirement 6: plain objects (timestamps, attributes, link paths) are never typed by the plugin.                 |
+| Derive `loc` from offsets with `StructuredSource`                | Keeps `loc` consistent with `range` in textlint's 0-based columns.                                                         |
+| Filter `emptyLine` nodes                                         | The tree shape has blank-line nodes, which textlint has no type for. Tests index `children[0]` after a leading blank line. |
+| `mappingKey`: map `text` by `style` onto the `text.<style>` keys | The mapping keeps the type names that orga 2 used.                                                                         |
 
-Root causes identified in the issue (orga `main`, `e54a9bd`):
+Removed when switching to `orga-wasm`, because the parser now meets the
+requirement: CRLF normalization and offset mapping (requirement 4), dropping
+the text children of blocks, drawers and LaTeX environments (5), and deleting
+non-string values (7).
+
+## Why orga was replaced
+
+`orga` 4.x and 5.0.0 throw on common inputs, reported upstream as
+[orgapp/orgajs#352](https://github.com/orgapp/orgajs/issues/352) (open, no
+response as of 2026-12-20). In textlint, a throwing parser makes the whole
+file fail with `Failed to parse text by plugin: org`, so nothing in that file
+is linted.
+
+| Input                                                   | orga 2.4.9                 | orga 3.2.1   | orga 4.7.1                 | orga 5.0.0                 | orga-wasm 0.1.0 |
+| ------------------------------------------------------- | -------------------------- | ------------ | -------------------------- | -------------------------- | --------------- |
+| `* TODO` (keyword, no title)                            | ok                         | ok           | throws                     | throws                     | ok              |
+| `* TODOリスト`, `* TODOS for next week`                 | ok                         | ok           | throws                     | throws                     | ok              |
+| List item whose link description wraps to the next line | ok                         | throws       | throws                     | throws                     | ok              |
+| 2,000-row table                                         | ok                         | ok           | throws                     | throws                     | ok              |
+| About 1,000 lines of headings or list items             | ok (fails at 4,000-16,000) | ok (32,000+) | throws                     | throws                     | ok              |
+| CRLF line endings                                       | ok (`\r` left in text)     | ok           | stops after the first line | stops after the first line | ok              |
+
+Root causes in orga (`main`, `e54a9bd`), as identified in the issue:
 
 - `packages/orga/src/tokenize/headline.ts`: the TODO keyword pattern lacks a
   group around the alternation, so the "followed by whitespace" lookahead
@@ -128,24 +163,23 @@ Root causes identified in the issue (orga `main`, `e54a9bd`):
 - `packages/orga/src/parse/index.ts`: `advance()` recurses on every step,
   overflowing the call stack on large documents.
 
-In textlint, a throwing parser makes the whole file fail with
-`Failed to parse text by plugin: org`, so nothing in that file is linted.
+`orga-wasm` 0.1.0 also parses a drawer right after a paragraph as a drawer
+(orga parsed its contents as paragraph text), and is faster: a 520 KB
+document takes about 0.5 s, against about 17 s with orga 5.0.0.
 
 ## Desired improvements (decisions needed)
 
 These are existing limitations, kept as they are because the expected
-behavior needs a decision. A new parser is a good place to resolve them, but
-each changes lint results, so agree on the behavior first.
+behavior needs a decision. Each changes lint results, so agree on the
+behavior first; some need parser changes in orga-rust.
 
 - **List item text is skipped by most rules.** Rules commonly check only `Str`
   whose parent is `Paragraph` (`textlint-rule-helper`'s `isPlainStrNode`).
   Markdown produces `ListItem > Paragraph > Str`; this plugin produces
   `ListItem > Str`. Open points: which children to wrap (bullet, checkbox,
   description-list term `term ::`), continuation-line indentation.
-- **List structure in orga**: nested lists become siblings of their parent
-  item, and a block or a second paragraph inside an item ends the list.
-- **Drawers after a paragraph** (without a blank line) are parsed as paragraph
-  text and the drawer lines disappear.
+- **List structure**: the tree shape nests a list after its parent item as a
+  sibling, and a block or a second paragraph inside an item ends the list.
 - **Fixed-width lines** (`: text`) are parsed as paragraphs and linted.
 - **Inline markup**: `*bold*` becomes an `Emphasis` leaf without `Str`
   children; `/italic/`, `_underline_`, `+strike+` and `=verbatim=` become
@@ -158,48 +192,39 @@ each changes lint results, so agree on the behavior first.
 - **Inline HTML (`@@html:...@@`), entities, macros, radio targets** are parsed
   as plain text.
 
-## Plugin workarounds a fixed parser makes unnecessary
-
-`src/org-to-ast.ts` contains these workarounds for `orga` 5. Remove each one
-only after the new parser meets the matching requirement and the tests pass
-without it.
-
-| Workaround                                                                 | Requirement                                                                                                |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `normalizeLineEndings`: parse LF text and map offsets back                 | 4                                                                                                          |
-| `LEAF_ORGA_TYPES`: drop children of blocks, drawers and LaTeX environments | 5                                                                                                          |
-| Convert only objects with a string `type`                                  | 6                                                                                                          |
-| Delete non-string `value`                                                  | 7                                                                                                          |
-| Derive `loc` from offsets with `StructuredSource`                          | 3 (orga reports a column past the line end for nodes ending at the final newline)                          |
-| Filter `emptyLine` nodes                                                   | None: keep unless the parser omits blank-line nodes. Tests index `children[0]` after a leading blank line. |
-
 ## Test materials
 
 Run everything with `npm test` (vitest). Run `npm run typecheck`, `npm run
 lint` and `npm run format:check` as well before committing.
 
-| File                                                | What it checks                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test/cases/syntax.ts`                              | Shared inputs: `syntaxCases` (41 Org constructs and edge cases) and `knownParserFailures` (the defects above).                                                                                                                                                                                                                                 |
-| `test/robustness.test.ts`                           | For every syntax case, with LF and CRLF line endings: a valid TxtAST (`@textlint/ast-tester`), `raw` equal to the source range, children inside parents, string values, typed nodes only in `children`, linting through the textlint kernel with a rule that visits every node, and the same nodes for CRLF as for LF. Requirements 1 and 3-7. |
-| `test/robustness.test.ts` (`known parser failures`) | `it.fails` cases for the known defects (requirements 1 and 2). They pass while the parser throws. When a parser handles an input, its case fails: move that input from `knownParserFailures` to `syntaxCases`.                                                                                                                                 |
-| `test/regression.test.ts`                           | Lint results of `max-comma` and `textlint-rule-preset-ja-technical-writing` on `test/fixtures/*.org` and `test/fixtures/regression/*.org`, compared with `test/__snapshots__/regression.test.ts.snap`, and identical results for CRLF. The snapshot equals the output with `orga` 2.4.9.                                                       |
-| `test/ast.test.ts`                                  | Every fixture is a valid TxtAST, also with CRLF line endings.                                                                                                                                                                                                                                                                                  |
-| `test/OrgProcessor.test.ts`                         | Node type mapping for each construct, drawers and LaTeX as leaves, the `extensions` option, and linting through the kernel.                                                                                                                                                                                                                    |
+| File                        | What it checks                                                                                                                                                                                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test/cases/syntax.ts`      | Shared inputs: `syntaxCases`, 50 Org constructs and edge cases, including the inputs that orga 4.x and 5.0.0 threw on and documents large enough to overflow orga's call stack.                                                                                                                                                          |
+| `test/robustness.test.ts`   | For every syntax case, with LF and CRLF line endings: a valid TxtAST (`@textlint/ast-tester`), `raw` equal to the source range, children inside parents, string values, typed nodes only in `children`, linting through the textlint kernel with a rule that visits every node, and the same nodes for CRLF as for LF. Requirements 1-7. |
+| `test/regression.test.ts`   | Lint results of `max-comma` and `textlint-rule-preset-ja-technical-writing` on `test/fixtures/*.org` and `test/fixtures/regression/*.org`, compared with `test/__snapshots__/regression.test.ts.snap`, and identical results for CRLF. The snapshot equals the output with `orga` 2.4.9, and `orga-wasm` 0.1.0 reproduces it.            |
+| `test/ast.test.ts`          | Every fixture is a valid TxtAST, also with CRLF line endings.                                                                                                                                                                                                                                                                            |
+| `test/OrgProcessor.test.ts` | Node type mapping for each construct, drawers and LaTeX as leaves, the `extensions` option, and linting through the kernel.                                                                                                                                                                                                              |
 
-### Verifying a replacement parser
+To record a parser defect before it is fixed, add the input with
+`it.fails` in `test/robustness.test.ts`, so the test passes while the parser
+fails and starts failing once a fixed version handles the input.
 
-1. Change the import in `src/org-to-ast.ts` (and the mapping if the AST shape
-   differs from the contract).
-2. Run `npm test`. Expected: all tests pass and every `known parser failures`
-   case fails. Then move those inputs into `syntaxCases` and run again.
+## Updating orga-wasm
+
+1. Install the new release asset and check that the integrity hash in
+   `package-lock.json` matches the one published with the release:
+
+   ```sh
+   npm install --save-prod "orga-wasm@https://github.com/kyamada0dev/orga-rust/releases/download/vX.Y.Z/orga-wasm-X.Y.Z.tgz"
+   ```
+
+2. Run `npm test`, `npm run typecheck`, `npm run lint` and
+   `npm run format:check`.
 3. If the regression snapshot changes, review every changed message. Update
    the snapshot (`npx vitest run -u`) only for intended changes, and record
    why in the commit message.
-4. Remove the workarounds that are no longer needed, one at a time, running
-   the tests after each.
-5. Check a fresh install: `npm pack`, install the tarball with `textlint` in
+4. Check a fresh install: `npm pack`, install the tarball with `textlint` in
    an empty directory, and lint `test/fixtures/*.org`. `lint-error.org` must
    report 3 problems with `max-comma`, and `codeblock-test.org` none.
-6. Check the CI matrix (Node.js 22, 24, 26) and the Docker image
+5. Check the CI matrix (Node.js 22, 24, 26) and the Docker image
    (`docker build --target run .`).

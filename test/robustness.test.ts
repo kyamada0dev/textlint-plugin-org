@@ -4,7 +4,7 @@ import { TextlintKernel } from '@textlint/kernel';
 import type { TextlintRuleModule } from '@textlint/types';
 import OrgPlugin from '../src/index';
 import { parse } from '../src/org-to-ast';
-import { knownParserFailures, syntaxCases } from './cases/syntax';
+import { syntaxCases } from './cases/syntax';
 
 // oxlint-disable-next-line typescript/no-explicit-any
 type Node = any;
@@ -82,19 +82,6 @@ describe('syntax cases', () => {
       it('CRLF: yields the same nodes as LF', () => {
         assert.deepEqual(shape(parse(toCrlf(lf))), shape(parse(lf)));
       });
-    });
-  }
-});
-
-// These fail with the current parser (orga 5.0.0). it.fails passes while the
-// parse throws, and starts failing once the parser handles the input: then
-// move the case into syntaxCases. See docs/parser-requirements.md.
-describe('known parser failures', () => {
-  for (const [name, text] of Object.entries(knownParserFailures)) {
-    it.fails(name, () => {
-      const ast = parse(text);
-      test(ast);
-      checkTree(text, ast);
     });
   }
 });
