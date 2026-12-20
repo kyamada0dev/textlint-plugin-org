@@ -1,4 +1,4 @@
-import { parse as orga } from 'orga';
+import { parse as orgaParse } from 'orga-wasm';
 import traverse from 'traverse';
 import { StructuredSource } from 'structured-source';
 import { nodeTypes, Loc } from './mapping';
@@ -70,7 +70,7 @@ export function parse(org: string): any {
   // orga 4+ stops after the first line of CRLF text, so parse LF text and
   // map its offsets back onto the original.
   const { text, toOriginalOffset } = normalizeLineEndings(org);
-  const ast = orga(text);
+  const ast = orgaParse(text, { textlint: true }) as OrgNode;
   const src = new StructuredSource(org);
   traverse(ast).forEach(function (node: OrgNode) {
     // Only orga nodes carry a type. Plain objects such as timestamps or

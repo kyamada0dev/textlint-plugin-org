@@ -45,11 +45,8 @@ export const syntaxCases: Record<string, string> = {
   deepHeadings: '* 1\n** 2\n*** 3\n**** 4\ntext\n* back\n',
   include: '#+INCLUDE: "other.org"\n',
   caption: '#+CAPTION: cap\n#+NAME: tbl\n| a |\n',
-};
-
-// Inputs that orga 4.x and 5.0.0 fail on (orgapp/orgajs#352 and stack
-// overflows on large documents). orga 2.4.9 parses all of them.
-export const knownParserFailures: Record<string, string> = {
+  // orga 4.x and 5.0.0 threw on these (orgapp/orgajs#352 and stack
+  // overflows on large documents); orga 2.4.9 and orga-rust parse them.
   'TODO keyword without title': '* TODO\n',
   'TODO keyword without title and a body': '* TODO\n本文\n',
   'heading starting with TODO and no space': '* TODOリスト\n',
