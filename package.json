@@ -24,6 +24,7 @@
     "build": "tsc -b && tsc -b tsconfig.json",
     "prepublish": "npm run --if-present build",
     "test": "mocha \"test/**/*.{js,ts}\"",
+    "typecheck": "tsc -p test/tsconfig.json",
     "watch": "tsc -b --watch",
     "lint": "oxlint --type-aware --deny-warnings src",
     "format": "oxfmt",
@@ -50,8 +51,7 @@
     "oxlint-tsgolint": "^7.1.2000",
     "power-assert": "^1.6.1",
     "textlint-rule-max-comma": "^4.0.0",
-    "ts-node": "^10.0.0",
-    "ts-node-test-register": "^10.0.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }
