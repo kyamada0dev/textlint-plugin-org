@@ -21,11 +21,11 @@
   ],
   "main": "lib/index.js",
   "scripts": {
-    "build": "tsc -b && tsc -b tsconfig.json",
+    "build": "tsc -p tsconfig.json",
     "prepublish": "npm run --if-present build",
     "test": "mocha \"test/**/*.{js,ts}\"",
     "typecheck": "tsc -p test/tsconfig.json",
-    "watch": "tsc -b --watch",
+    "watch": "tsc -p tsconfig.json --watch",
     "lint": "oxlint --type-aware --deny-warnings src",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
