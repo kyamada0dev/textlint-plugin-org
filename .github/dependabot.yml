@@ -1,7 +1,5 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://help.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# Dependabot version updates. Options:
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 updates:
@@ -9,6 +7,11 @@ updates:
     directory: '/'
     schedule:
       interval: 'monthly'
+    ignore:
+      # The types must match the oldest supported Node.js (engines: >=22.12),
+      # so APIs that only newer versions have are not used by mistake.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
@@ -17,3 +20,8 @@ updates:
     directory: '/'
     schedule:
       interval: 'monthly'
+    ignore:
+      # Odd-numbered Node.js releases never become LTS, and Dependabot cannot
+      # tell them apart. Move the image to a new LTS line by hand.
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
