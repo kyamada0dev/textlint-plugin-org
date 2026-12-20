@@ -7,7 +7,7 @@ describe('Compliance tests', function () {
     it('should have position', function () {
       const AST = parse('text');
       test(AST); // if the AST is invalid, then throw Error
-      assert(isTxtAST(AST) === true)
+      assert(isTxtAST(AST) === true);
       assert(typeof AST.position === 'object');
       assert(typeof AST.position.start === 'object');
       assert(typeof AST.position.start.line === 'number');

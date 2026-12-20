@@ -1,11 +1,11 @@
-import type { TxtDocumentNode } from "@textlint/ast-node-types";
+import type { TxtDocumentNode } from '@textlint/ast-node-types';
 import type {
   TextlintMessage,
   TextlintPluginOptions,
   TextlintPluginPostProcessResult,
   TextlintPluginProcessor,
-} from "@textlint/types";
-import { parse } from "./org-to-ast";
+} from '@textlint/types';
+import { parse } from './org-to-ast';
 
 export class OrgProcessor implements TextlintPluginProcessor {
   config: TextlintPluginOptions;
@@ -16,9 +16,7 @@ export class OrgProcessor implements TextlintPluginProcessor {
   }
 
   availableExtensions() {
-    return [
-      '.org',
-    ];
+    return ['.org'];
   }
 
   processor() {
@@ -26,7 +24,10 @@ export class OrgProcessor implements TextlintPluginProcessor {
       preProcess(text: string): TxtDocumentNode {
         return parse(text) as TxtDocumentNode;
       },
-      postProcess(messages: Array<TextlintMessage>, filePath?: string): TextlintPluginPostProcessResult {
+      postProcess(
+        messages: Array<TextlintMessage>,
+        filePath?: string,
+      ): TextlintPluginPostProcessResult {
         return {
           messages,
           filePath: filePath ? filePath : '<org>',

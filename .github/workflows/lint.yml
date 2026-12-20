@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   lint:
-    name: "Lint on Node.js ${{ matrix.node-version }}"
+    name: 'Lint on Node.js ${{ matrix.node-version }}'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

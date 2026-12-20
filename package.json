@@ -1,57 +1,57 @@
 {
-    "name": "textlint-plugin-org",
-    "version": "0.3.5",
-    "description": "Textlint plugin for Org mode",
-    "repository": {
-        "type": "git",
-        "url": "git@github.com:kijimaD/textlint-plugin-org.git"
-    },
-    "author": "Kijima Daigo",
-    "license": "GPLv3",
-    "bugs": {
-        "url": "https://github.com/kijimaD/textlint-plugin-org/issues"
-    },
-    "homepage": "https://github.com/kijimaD/textlint-plugin-org#readme",
-    "main": "lib/index.js",
-    "files": [
-        "lib",
-        "src"
-    ],
-    "directories": {
-        "test": "test"
-    },
-    "scripts": {
-        "build": "tsc -b && tsc -b tsconfig.json",
-        "prepublish": "npm run --if-present build",
-        "test": "mocha \"test/**/*.{js,ts}\"",
-        "watch": "tsc -b --watch",
-        "lint": "oxlint --type-aware --deny-warnings src",
-        "format": "oxfmt",
-        "format:check": "oxfmt --check"
-    },
-    "dependencies": {
-        "@textlint/ast-node-types": "^16.1.4",
-        "date-fns": "^2.30.0",
-        "orga": "2.4.9",
-        "structured-source": "^4.0.0",
-        "traverse": "^0.6.14"
-    },
-    "devDependencies": {
-        "@textlint/ast-tester": "^16.1.4",
-        "@textlint/kernel": "^16.1.4",
-        "@textlint/types": "^16.1.4",
-        "@types/mocha": "^10.0.10",
-        "@types/node": "^22.20.8",
-        "@types/power-assert": "^1.5.3",
-        "@types/traverse": "^0.6.37",
-        "mocha": "^12.0.3",
-        "oxfmt": "^0.83.0",
-        "oxlint": "^1.98.0",
-        "oxlint-tsgolint": "^7.1.2000",
-        "power-assert": "^1.6.1",
-        "textlint-rule-max-comma": "^4.0.0",
-        "ts-node": "^10.0.0",
-        "ts-node-test-register": "^10.0.0",
-        "typescript": "^6.0.3"
-    }
+  "name": "textlint-plugin-org",
+  "version": "0.3.5",
+  "description": "Textlint plugin for Org mode",
+  "homepage": "https://github.com/kijimaD/textlint-plugin-org#readme",
+  "bugs": {
+    "url": "https://github.com/kijimaD/textlint-plugin-org/issues"
+  },
+  "license": "GPLv3",
+  "author": "Kijima Daigo",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:kijimaD/textlint-plugin-org.git"
+  },
+  "directories": {
+    "test": "test"
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc -b && tsc -b tsconfig.json",
+    "prepublish": "npm run --if-present build",
+    "test": "mocha \"test/**/*.{js,ts}\"",
+    "watch": "tsc -b --watch",
+    "lint": "oxlint --type-aware --deny-warnings src",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "dependencies": {
+    "@textlint/ast-node-types": "^16.1.4",
+    "date-fns": "^2.30.0",
+    "orga": "2.4.9",
+    "structured-source": "^4.0.0",
+    "traverse": "^0.6.14"
+  },
+  "devDependencies": {
+    "@textlint/ast-tester": "^16.1.4",
+    "@textlint/kernel": "^16.1.4",
+    "@textlint/types": "^16.1.4",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.8",
+    "@types/power-assert": "^1.5.3",
+    "@types/traverse": "^0.6.37",
+    "mocha": "^12.0.3",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "power-assert": "^1.6.1",
+    "textlint-rule-max-comma": "^4.0.0",
+    "ts-node": "^10.0.0",
+    "ts-node-test-register": "^10.0.0",
+    "typescript": "^6.0.3"
+  }
 }

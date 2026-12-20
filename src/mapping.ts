@@ -1,4 +1,4 @@
-import { ASTNodeTypes } from "@textlint/ast-node-types";
+import { ASTNodeTypes } from '@textlint/ast-node-types';
 
 export const nodeTypes = {
   document: ASTNodeTypes.Document,
@@ -19,8 +19,8 @@ export const nodeTypes = {
 export type LineColumn = {
   line: number;
   column: number;
-}
+};
 export type Loc = {
   start: LineColumn;
   end: LineColumn;
-}
+};

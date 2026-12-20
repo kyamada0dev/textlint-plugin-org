@@ -7,8 +7,5 @@
     "allowJs": true,
     "types": ["node", "mocha"]
   },
-  "include": [
-    "../src/**/*",
-    "./**/*"
-  ]
+  "include": ["../src/**/*", "./**/*"]
 }

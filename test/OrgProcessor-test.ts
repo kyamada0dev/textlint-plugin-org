@@ -5,7 +5,7 @@ import fs from 'fs';
 import { parse } from '../src/org-to-ast';
 import OrgPlugin from '../src/index';
 
-const Syntax = require("../src/mapping").nodeTypes
+const Syntax = require('../src/mapping').nodeTypes;
 
 describe('OrgProcessor-test', () => {
   describe('#parse', () => {
@@ -142,14 +142,16 @@ This is text.
           options,
         },
       ],
-      rules: [{ ruleId: 'textlint-rule-max-comma', rule: require('textlint-rule-max-comma').default }], // eslint-disable-line
+      rules: [
+        { ruleId: 'textlint-rule-max-comma', rule: require('textlint-rule-max-comma').default },
+      ],
     });
   };
 
   describe('OrgPlugin', () => {
     describe('when target file is a Org', () => {
       it('should report lint error', () => {
-        const fixturePath = path.join(__dirname, '/fixtures/lint-error.org'); // eslint-disable-line
+        const fixturePath = path.join(__dirname, '/fixtures/lint-error.org');
         return lintFile(fixturePath).then((results) => {
           assert(results.messages.length > 0);
           assert(results.filePath === fixturePath);
@@ -157,7 +159,7 @@ This is text.
       });
 
       it('should not comma check inside the code block', () => {
-        const fixturePath = path.join(__dirname, '/fixtures/codeblock-test.org'); // eslint-disable-line
+        const fixturePath = path.join(__dirname, '/fixtures/codeblock-test.org');
         return lintFile(fixturePath).then((results) => {
           assert(results.messages.length === 0);
         });

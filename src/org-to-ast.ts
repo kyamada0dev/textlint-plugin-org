@@ -2,7 +2,7 @@ import { parse as orga } from 'orga';
 import traverse from 'traverse';
 import { StructuredSource } from 'structured-source';
 import { nodeTypes, Loc } from './mapping';
-import type { TxtNodeRange, TxtNodeLocation } from "@textlint/ast-node-types";
+import type { TxtNodeRange, TxtNodeLocation } from '@textlint/ast-node-types';
 
 // OrgNode is an orga node being rewritten in place into a textlint TxtNode.
 type OrgNode = {
@@ -16,8 +16,9 @@ type OrgNode = {
   url?: string;
 };
 
-export function parse(org: string): any { // eslint-disable-line
-  // TODO: Define return value type.
+// TODO: Define return value type.
+// oxlint-disable-next-line typescript/no-explicit-any
+export function parse(org: string): any {
   const ast = orga(org);
   const src = new StructuredSource(org);
   traverse(ast).forEach(function (node: OrgNode) {
@@ -47,11 +48,11 @@ export function parse(org: string): any { // eslint-disable-line
         node.loc = positionCompensated;
         node.range = range;
         node.raw = org.slice(range[0], range[1]);
-        Object.defineProperty(node, "position", {
+        Object.defineProperty(node, 'position', {
           enumerable: false,
           configurable: false,
           writable: false,
-          value: position
+          value: position,
         });
       }
 
