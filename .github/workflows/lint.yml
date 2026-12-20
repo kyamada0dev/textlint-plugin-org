@@ -1,23 +1,26 @@
 name: Lint
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  test:
+  lint:
     name: "Lint on Node.js ${{ matrix.node-version }}"
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node-version:
-          - 17
-          - 18
-          - 19
+          - 22
+          - 24
     steps:
-      - name: checkout
-        uses: actions/checkout@v2
-      - name: setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v2
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
+          cache: npm
       - name: Install
-        run: npm install
+        run: npm ci
       - name: Lint
         run: npm run lint

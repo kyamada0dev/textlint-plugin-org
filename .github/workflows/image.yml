@@ -5,27 +5,52 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/image.yml
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
-  tag:
-    runs-on: ubuntu-latest
-    outputs:
-      git-tag: ${{ steps.git-tag.outputs.git-tag }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@v3
-
-      - name: Get git tag(short)
-        id: git-tag
-        run: |
-          GIT_TAG=$(git rev-parse --short HEAD)
-          echo "::set-output name=git-tag::$GIT_TAG"
-
   release_image:
-    needs: tag
-    uses: ./.github/workflows/docker.yml
-    with:
-      image: ghcr.io/kijimad/textlint-plugin-org:${{ needs.tag.outputs.git-tag }},ghcr.io/kijimad/textlint-plugin-org:latest
-      target: run
-    secrets:
-      WRITE_PACKAGE: ${{ secrets.WRITE_PACKAGE }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Image name follows the repository owner so that forks publish to their own namespace.
+      - name: Generate image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Pull requests only verify that the image builds; nothing is pushed.
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: run
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
