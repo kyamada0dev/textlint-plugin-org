@@ -1,4 +1,4 @@
-FROM node:24-slim AS build
+FROM node:25-slim AS build
 
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -8,7 +8,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build && npm pack --ignore-scripts
 
-FROM node:24-slim AS run
+FROM node:25-slim AS run
 
 # Install the plugin built from this repository, not the version published on npm.
 COPY --from=build /src/textlint-plugin-org-*.tgz /tmp/
