@@ -83,13 +83,6 @@ export function parse(org: string): any {
         });
       }
 
-      // textlint requires `value` to be a string. orga stores structured data
-      // there for some nodes (e.g. planning timestamps, which the parent
-      // planning node also keeps), so drop it.
-      if (node.value !== undefined && typeof node.value !== 'string') {
-        delete node.value;
-      }
-
       // map `url` to Link node
       if (node.type === ASTNodeTypes.Link && typeof node.path?.value === 'string') {
         node.url = node.path.value;
