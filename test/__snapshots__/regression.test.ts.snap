@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lint results on sample documents > fixtures/codeblock-test.org 1`] = `[]`;
+
+exports[`lint results on sample documents > fixtures/lint-error.org 1`] = `
+[
+  "3:30 max-comma This sentence exceeds the maximum count of comma. Maximum is 4.",
+  "3:30 ja-technical-writing/max-comma This sentence exceeds the maximum count of comma. Maximum is 3.",
+  "6:31 max-comma This sentence exceeds the maximum count of comma. Maximum is 4.",
+  "6:31 ja-technical-writing/max-comma This sentence exceeds the maximum count of comma. Maximum is 3.",
+  "9:31 max-comma This sentence exceeds the maximum count of comma. Maximum is 4.",
+  "9:31 ja-technical-writing/max-comma This sentence exceeds the maximum count of comma. Maximum is 3.",
+]
+`;
+
+exports[`lint results on sample documents > fixtures/regression/ja.org 1`] = `
+[
+  "4:16 ja-technical-writing/max-ten 一つの文で"、"を4つ以上使用しています",
+  "8:19 ja-technical-writing/no-double-negative-ja 二重否定: 〜ないわけではない",
+  "9:14 ja-technical-writing/max-ten 一つの文で"、"を4つ以上使用しています",
+  "28:19 ja-technical-writing/max-ten 一つの文で"、"を4つ以上使用しています",
+]
+`;
+
+exports[`lint results on sample documents > fixtures/regression/sample.org 1`] = `[]`;

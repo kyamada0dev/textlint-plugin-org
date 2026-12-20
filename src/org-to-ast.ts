@@ -1,52 +1,82 @@
-import { parse as orga } from 'orga';
+import { parse as orgaParse } from 'orga-wasm';
 import traverse from 'traverse';
 import { StructuredSource } from 'structured-source';
 import { nodeTypes, Loc } from './mapping';
-import { TxtNode } from "@textlint/ast-node-types";
+import { ASTNodeTypes } from '@textlint/ast-node-types';
+import type { TxtNodeRange, TxtNodeLocation } from '@textlint/ast-node-types';
 
-export function parse(org: string): any { // eslint-disable-line
-  // TODO: Define return value type.
-  const ast = orga(org);
+// OrgNode is a parser node (the orga tree shape, as returned by orga-wasm)
+// being rewritten in place into a textlint TxtNode.
+type OrgNode = {
+  type?: string;
+  parent?: unknown;
+  position?: Loc;
+  loc?: TxtNodeLocation;
+  range?: TxtNodeRange;
+  raw?: string;
+  value?: unknown;
+  url?: string;
+  style?: string;
+  path?: { value?: string };
+  children?: unknown[];
+};
+
+// mappingKey returns the key of nodeTypes for a parser node. The parser emits
+// every inline text as `text` with an optional `style`, while the mapping
+// keeps the `text.<style>` keys that orga 2 used as types.
+function mappingKey(node: OrgNode): string | undefined {
+  if (node.type === 'text') {
+    return `text.${node.style ?? 'plain'}`;
+  }
+  return node.type;
+}
+
+// TODO: Define return value type.
+// oxlint-disable-next-line typescript/no-explicit-any
+export function parse(org: string): any {
+  const ast = orgaParse(org, { textlint: true }) as OrgNode;
   const src = new StructuredSource(org);
-  traverse(ast).forEach(function (node: TxtNode) {
-    if (this.notLeaf) {
+  traverse(ast).forEach(function (node: OrgNode) {
+    // Only parser nodes carry a type. Plain objects such as timestamps,
+    // attributes or link paths must stay untyped: textlint visits every
+    // property that holds a typed object.
+    if (this.notLeaf && typeof node.type === 'string') {
       delete node.parent;
 
-      // AST node has type and position
-      if (node.type && node.position) {
-        node.type = nodeTypes[node.type as keyof typeof nodeTypes];
+      // The parser emits blank lines as emptyLine nodes. They carry no text and
+      // have no textlint counterpart, so drop them before children are mapped.
+      if (Array.isArray(node.children)) {
+        node.children = node.children.filter(
+          (child) => (child as OrgNode | undefined)?.type !== 'emptyLine',
+        );
       }
 
-      if (typeof node.type === 'undefined') {
-        node.type = 'UNKNOWN';
+      // AST node has type and position
+      if (node.position) {
+        node.type = nodeTypes[mappingKey(node) as keyof typeof nodeTypes] ?? 'UNKNOWN';
       }
 
       // map `range`, `loc` and `raw` to node
       if (typeof node.position === 'object') {
-        const position = node.position as Loc;
-        // Maybe prefer `const { position } = node;`, pure functional. But can't resolve eslint caution...
+        const { position } = node;
 
-        // TxtNode's line start with 1
-        // TxtNode's column start with 0
-        const positionCompensated = {
-          start: { line: position.start.line, column: position.start.column - 1 },
-          end: { line: position.end.line, column: position.end.column - 1 },
-        };
-        const range = src.locationToRange(positionCompensated);
-        node.loc = positionCompensated;
+        // Offsets count UTF-16 code units, as JavaScript string indices do.
+        // Derive loc from them so that it always agrees with range.
+        const range: TxtNodeRange = [position.start.offset, position.end.offset];
+        node.loc = src.rangeToLocation(range);
         node.range = range;
         node.raw = org.slice(range[0], range[1]);
-        Object.defineProperty(node, "position", {
+        Object.defineProperty(node, 'position', {
           enumerable: false,
           configurable: false,
           writable: false,
-          value: position
+          value: position,
         });
       }
 
       // map `url` to Link node
-      if (node.type === 'Link' && typeof node.value !== 'undefined') {
-        node.url = node.value as string;
+      if (node.type === ASTNodeTypes.Link && typeof node.path?.value === 'string') {
+        node.url = node.path.value;
       }
     }
   });

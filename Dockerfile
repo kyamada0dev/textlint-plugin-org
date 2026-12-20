@@ -2,11 +2,11 @@ FROM node:24-slim AS build
 
 WORKDIR /src
 COPY package.json package-lock.json ./
-# Skip the prepublish hook here; the build runs explicitly once sources are copied.
-RUN npm ci --no-audit --no-fund --ignore-scripts
+RUN npm ci --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src ./src
-RUN npm run build && npm pack --ignore-scripts
+# npm pack runs the prepack script, which builds lib before packing.
+RUN npm pack
 
 FROM node:24-slim AS run
 
