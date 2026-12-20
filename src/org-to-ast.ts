@@ -5,7 +5,8 @@ import { nodeTypes, Loc } from './mapping';
 import { ASTNodeTypes } from '@textlint/ast-node-types';
 import type { TxtNodeRange, TxtNodeLocation } from '@textlint/ast-node-types';
 
-// OrgNode is an orga node being rewritten in place into a textlint TxtNode.
+// OrgNode is a parser node (the orga tree shape, as returned by orga-wasm)
+// being rewritten in place into a textlint TxtNode.
 type OrgNode = {
   type?: string;
   parent?: unknown;
@@ -20,9 +21,9 @@ type OrgNode = {
   children?: unknown[];
 };
 
-// mappingKey returns the key of nodeTypes for an orga node. orga 4+ emits
+// mappingKey returns the key of nodeTypes for a parser node. The parser emits
 // every inline text as `text` with an optional `style`, while the mapping
-// keeps the `text.<style>` keys that earlier orga versions used as types.
+// keeps the `text.<style>` keys that orga 2 used as types.
 function mappingKey(node: OrgNode): string | undefined {
   if (node.type === 'text') {
     return `text.${node.style ?? 'plain'}`;
@@ -36,13 +37,13 @@ export function parse(org: string): any {
   const ast = orgaParse(org, { textlint: true }) as OrgNode;
   const src = new StructuredSource(org);
   traverse(ast).forEach(function (node: OrgNode) {
-    // Only orga nodes carry a type. Plain objects such as timestamps or
-    // attributes must stay untyped: textlint walks every typed property, and
-    // orga shares some of these objects between nodes.
+    // Only parser nodes carry a type. Plain objects such as timestamps,
+    // attributes or link paths must stay untyped: textlint visits every
+    // property that holds a typed object.
     if (this.notLeaf && typeof node.type === 'string') {
       delete node.parent;
 
-      // orga 4+ emits blank lines as emptyLine nodes. They carry no text and
+      // The parser emits blank lines as emptyLine nodes. They carry no text and
       // have no textlint counterpart, so drop them before children are mapped.
       if (Array.isArray(node.children)) {
         node.children = node.children.filter(
@@ -59,9 +60,8 @@ export function parse(org: string): any {
       if (typeof node.position === 'object') {
         const { position } = node;
 
-        // Derive loc from the offsets: orga reports a line/column past the end
-        // of the last line for nodes that end with the final newline, while
-        // its offsets stay accurate.
+        // Offsets count UTF-16 code units, as JavaScript string indices do.
+        // Derive loc from them so that it always agrees with range.
         const range: TxtNodeRange = [position.start.offset, position.end.offset];
         node.loc = src.rangeToLocation(range);
         node.range = range;
