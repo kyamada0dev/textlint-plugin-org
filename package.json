@@ -22,7 +22,7 @@
   "main": "lib/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "prepublish": "npm run --if-present build",
+    "prepack": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc -p test/tsconfig.json",
     "watch": "tsc -p tsconfig.json --watch",
