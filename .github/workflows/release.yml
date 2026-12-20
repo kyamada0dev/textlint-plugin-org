@@ -1,0 +1,69 @@
+# Publishes the plugin as a GitHub Release asset when a version tag is
+# pushed: tag v0.4.0 releases textlint-plugin-org-0.4.0.tgz, the `npm pack`
+# output with lib/ built. Dependents record the tarball's integrity hash, so
+# a published release is never modified; fixes go out as new versions.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Check that the tag matches the package version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package version $version" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      # npm pack runs the prepack script, which builds lib/.
+      - name: Pack
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Test the packed tarball
+        run: |
+          fixtures="$GITHUB_WORKSPACE/test/fixtures"
+          dir=$(mktemp -d)
+          cd "$dir"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund textlint textlint-rule-max-comma \
+            "$RUNNER_TEMP/textlint-plugin-org-$VERSION.tgz"
+          test -f node_modules/textlint-plugin-org/lib/index.js
+          npx textlint --plugin org --rule max-comma "$fixtures/codeblock-test.org"
+          # lint-error.org has 3 max-comma errors, so textlint must exit 1.
+          set +e
+          npx textlint --plugin org --rule max-comma --format json "$fixtures/lint-error.org" > result.json
+          status=$?
+          set -e
+          test "$status" -eq 1
+          node -e "
+            const n = require('./result.json')[0].messages.length;
+            if (n !== 3) { console.error('expected 3 problems, got ' + n); process.exit(1); }
+          "
+      # gh release create fails if the release already exists, so an asset
+      # is never replaced.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/textlint-plugin-org-$VERSION.tgz" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Install with: npm install https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/textlint-plugin-org-${VERSION}.tgz"
