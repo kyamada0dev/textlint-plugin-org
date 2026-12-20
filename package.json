@@ -25,7 +25,7 @@
         "prepublish": "npm run --if-present build",
         "test": "mocha \"test/**/*.{js,ts}\"",
         "watch": "tsc -b --watch",
-        "lint": "npx eslint src/**/*.ts"
+        "lint": "eslint src"
     },
     "dependencies": {
         "@textlint/ast-node-types": "^12.2.2",
@@ -35,21 +35,20 @@
         "traverse": "^0.6.14"
     },
     "devDependencies": {
+        "@eslint/js": "^10.0.1",
         "@textlint/ast-tester": "^14.0.3",
         "@textlint/kernel": "^14.0.3",
         "@types/mocha": "^10.0.10",
         "@types/node": "^22.20.8",
         "@types/power-assert": "^1.5.3",
         "@types/traverse": "^0.6.37",
-        "@typescript-eslint/eslint-plugin": "^5.2.0",
-        "@typescript-eslint/parser": "^5.2.0",
-        "eslint": "^8.1.0",
-        "eslint-plugin-import": "^2.23.4",
+        "eslint": "^10.17.0",
         "mocha": "^12.0.3",
         "power-assert": "^1.6.1",
         "textlint-rule-max-comma": "^4.0.0",
         "ts-node": "^10.0.0",
         "ts-node-test-register": "^10.0.0",
-        "typescript": "^6.0.3"
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.76.0"
     }
 }
