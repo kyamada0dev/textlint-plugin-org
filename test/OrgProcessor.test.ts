@@ -4,6 +4,7 @@ import { TextlintKernel } from '@textlint/kernel';
 import fs from 'fs';
 import { parse } from '../src/org-to-ast';
 import OrgPlugin from '../src/index';
+import { OrgProcessor } from '../src/OrgProcessor';
 import { nodeTypes as Syntax } from '../src/mapping';
 import maxComma from 'textlint-rule-max-comma';
 
@@ -159,7 +160,18 @@ This is text.
     });
   });
 
-  const lintFile = (filePath: string, options = true) => {
+  describe('extensions option', () => {
+    it('should support .org by default', () => {
+      assert.deepEqual(new OrgProcessor().availableExtensions(), ['.org']);
+    });
+
+    it('should add the configured extensions', () => {
+      const processor = new OrgProcessor({ extensions: ['.orgmode'] });
+      assert.deepEqual(processor.availableExtensions(), ['.org', '.orgmode']);
+    });
+  });
+
+  const lintFile = (filePath: string, options: boolean | Record<string, unknown> = true) => {
     const kernel = new TextlintKernel();
     const text = fs.readFileSync(filePath, 'utf-8');
     return kernel.lintText(text, {
@@ -184,6 +196,18 @@ This is text.
           assert(results.messages.length > 0);
           assert(results.filePath === fixturePath);
         });
+      });
+
+      it('should lint files with a configured extension', async () => {
+        const fixturePath = path.join(__dirname, '/fixtures/lint-error.org');
+        const kernel = new TextlintKernel();
+        const results = await kernel.lintText(fs.readFileSync(fixturePath, 'utf-8'), {
+          filePath: '/virtual/lint-error.orgmode',
+          ext: '.orgmode',
+          plugins: [{ pluginId: 'org', plugin: OrgPlugin, options: { extensions: ['.orgmode'] } }],
+          rules: [{ ruleId: 'textlint-rule-max-comma', rule: maxComma }],
+        });
+        assert.isAbove(results.messages.length, 0);
       });
 
       it('should not comma check inside the code block', () => {

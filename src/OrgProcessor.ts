@@ -16,7 +16,7 @@ export class OrgProcessor implements TextlintPluginProcessor {
   }
 
   availableExtensions() {
-    return ['.org'];
+    return ['.org', ...this.extensions];
   }
 
   processor() {
