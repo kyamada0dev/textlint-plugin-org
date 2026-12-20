@@ -32,10 +32,45 @@ function mappingKey(node: OrgNode): string | undefined {
   return node.type;
 }
 
+// normalizeLineEndings replaces CRLF with LF. toOriginalOffset maps an offset
+// in the returned text to the same position in the original text.
+function normalizeLineEndings(original: string): {
+  text: string;
+  toOriginalOffset: (offset: number) => number;
+} {
+  // Offsets, in the normalized text, of each LF that lost its CR.
+  const lfOffsets: number[] = [];
+  for (let i = original.indexOf('\r\n'); i !== -1; i = original.indexOf('\r\n', i + 2)) {
+    lfOffsets.push(i - lfOffsets.length);
+  }
+  if (lfOffsets.length === 0) {
+    return { text: original, toOriginalOffset: (offset) => offset };
+  }
+  const toOriginalOffset = (offset: number): number => {
+    // Count removed CRs before offset. An offset right before an LF stays
+    // before its CR, so a node never ends with a dangling CR.
+    let low = 0;
+    let high = lfOffsets.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (lfOffsets[mid] < offset) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return offset + low;
+  };
+  return { text: original.replace(/\r\n/g, '\n'), toOriginalOffset };
+}
+
 // TODO: Define return value type.
 // oxlint-disable-next-line typescript/no-explicit-any
 export function parse(org: string): any {
-  const ast = orga(org);
+  // orga 4+ stops after the first line of CRLF text, so parse LF text and
+  // map its offsets back onto the original.
+  const { text, toOriginalOffset } = normalizeLineEndings(org);
+  const ast = orga(text);
   const src = new StructuredSource(org);
   traverse(ast).forEach(function (node: OrgNode) {
     // Only orga nodes carry a type. Plain objects such as timestamps or
@@ -71,7 +106,10 @@ export function parse(org: string): any {
         // Derive loc from the offsets: orga reports a line/column past the end
         // of the last line for nodes that end with the final newline, while
         // its offsets stay accurate.
-        const range: TxtNodeRange = [position.start.offset, position.end.offset];
+        const range: TxtNodeRange = [
+          toOriginalOffset(position.start.offset),
+          toOriginalOffset(position.end.offset),
+        ];
         node.loc = src.rangeToLocation(range);
         node.range = range;
         node.raw = org.slice(range[0], range[1]);

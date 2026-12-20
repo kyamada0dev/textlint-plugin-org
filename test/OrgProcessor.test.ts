@@ -210,6 +210,23 @@ This is text.
         assert.isAbove(results.messages.length, 0);
       });
 
+      it('should report the same positions for CRLF line endings', async () => {
+        const fixturePath = path.join(__dirname, '/fixtures/lint-error.org');
+        const lf = fs.readFileSync(fixturePath, 'utf-8');
+        const lint = (text: string) =>
+          new TextlintKernel().lintText(text, {
+            filePath: fixturePath,
+            ext: '.org',
+            plugins: [{ pluginId: 'org', plugin: OrgPlugin }],
+            rules: [{ ruleId: 'textlint-rule-max-comma', rule: maxComma }],
+          });
+        const positions = (results: Awaited<ReturnType<typeof lint>>) =>
+          results.messages.map((m) => `${m.line}:${m.column}`);
+        const expected = positions(await lint(lf));
+        assert.isNotEmpty(expected);
+        assert.deepEqual(positions(await lint(lf.replace(/\n/g, '\r\n'))), expected);
+      });
+
       it('should not comma check inside the code block', () => {
         const fixturePath = path.join(__dirname, '/fixtures/codeblock-test.org');
         return lintFile(fixturePath).then((results) => {

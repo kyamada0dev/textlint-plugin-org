@@ -29,4 +29,25 @@ describe('Compliance tests', function () {
       });
     }
   });
+
+  describe('CRLF line endings', function () {
+    const fixturesDir = path.join(__dirname, 'fixtures');
+    // shape lists node types and values, which must not depend on line endings.
+    // oxlint-disable-next-line typescript/no-explicit-any
+    const shape = (node: any): unknown => ({
+      type: node.type,
+      value: node.value,
+      // oxlint-disable-next-line typescript/no-explicit-any
+      children: node.children?.map((child: any) => shape(child)),
+    });
+    for (const name of fs.readdirSync(fixturesDir).filter((f) => f.endsWith('.org'))) {
+      it(name, function () {
+        const lf = fs.readFileSync(path.join(fixturesDir, name), 'utf-8');
+        const crlf = lf.replace(/\n/g, '\r\n');
+        const ast = parse(crlf);
+        test(ast);
+        assert.deepEqual(shape(ast), shape(parse(lf)));
+      });
+    }
+  });
 });
