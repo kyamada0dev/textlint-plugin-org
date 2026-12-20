@@ -4,7 +4,8 @@
     "rootDir": "..",
     "composite": false,
     "noEmit": true,
-    "allowJs": true
+    "allowJs": true,
+    "types": ["node", "mocha"]
   },
   "include": [
     "../src/**/*",
