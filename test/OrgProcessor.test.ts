@@ -73,6 +73,36 @@ This is quote.
       assert.equal(target.type, Syntax.block);
     });
 
+    it('drawer contents should not be Str', () => {
+      const result = parse(`
+* Heading
+:PROPERTIES:
+:ID: abc
+:END:
+:LOGBOOK:
+CLOCK: [2021-01-01 Fri 10:00]--[2021-01-01 Fri 11:00] =>  1:00
+:END:
+`);
+      const section = result.children[0];
+      const drawers = section.children.slice(1, 3);
+      assert.lengthOf(drawers, 2);
+      for (const drawer of drawers) {
+        assert.equal(drawer.type, 'UNKNOWN');
+        assert.isUndefined(drawer.children);
+      }
+    });
+
+    it('latex environment should not be Str', () => {
+      const result = parse(`
+\\begin{equation}
+x=1
+\\end{equation}
+`);
+      const target = result.children[0];
+      assert.equal(target.type, 'UNKNOWN');
+      assert.isUndefined(target.children);
+    });
+
     it('horizontal should HorizontalDef', () => {
       const result = parse(`
 -----

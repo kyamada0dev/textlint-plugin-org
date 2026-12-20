@@ -20,6 +20,8 @@ type OrgNode = {
   children?: unknown[];
 };
 
+const LEAF_ORGA_TYPES = new Set(['block', 'drawer', 'latex']);
+
 // mappingKey returns the key of nodeTypes for an orga node. orga 4+ emits
 // every inline text as `text` with an optional `style`, while the mapping
 // keeps the `text.<style>` keys that earlier orga versions used as types.
@@ -48,6 +50,13 @@ export function parse(org: string): any {
         node.children = node.children.filter(
           (child) => (child as OrgNode | undefined)?.type !== 'emptyLine',
         );
+      }
+
+      // orga 4+ keeps the body of blocks, drawers and LaTeX environments in
+      // `value` and also adds it as text children, which rules would check
+      // as Str. Keep these nodes as leaves, as textlint expects for CodeBlock.
+      if (LEAF_ORGA_TYPES.has(node.type)) {
+        delete node.children;
       }
 
       // AST node has type and position
@@ -84,12 +93,6 @@ export function parse(org: string): any {
       // map `url` to Link node
       if (node.type === ASTNodeTypes.Link && typeof node.path?.value === 'string') {
         node.url = node.path.value;
-      }
-
-      // textlint expects CodeBlock to be a leaf; orga 4+ adds the block body
-      // as a text child, which rules would otherwise check as Str.
-      if (node.type === ASTNodeTypes.CodeBlock) {
-        delete node.children;
       }
     }
   });
