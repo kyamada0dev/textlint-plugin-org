@@ -25,7 +25,9 @@
         "prepublish": "npm run --if-present build",
         "test": "mocha \"test/**/*.{js,ts}\"",
         "watch": "tsc -b --watch",
-        "lint": "oxlint --type-aware --deny-warnings src"
+        "lint": "oxlint --type-aware --deny-warnings src",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check"
     },
     "dependencies": {
         "@textlint/ast-node-types": "^16.1.4",
@@ -43,6 +45,7 @@
         "@types/power-assert": "^1.5.3",
         "@types/traverse": "^0.6.37",
         "mocha": "^12.0.3",
+        "oxfmt": "^0.83.0",
         "oxlint": "^1.98.0",
         "oxlint-tsgolint": "^7.1.2000",
         "power-assert": "^1.6.1",
