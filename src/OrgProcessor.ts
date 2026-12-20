@@ -1,13 +1,18 @@
-/* eslint-disable */
+import type { TxtDocumentNode } from "@textlint/ast-node-types";
+import type {
+  TextlintMessage,
+  TextlintPluginOptions,
+  TextlintPluginPostProcessResult,
+  TextlintPluginProcessor,
+} from "@textlint/types";
 import { parse } from "./org-to-ast";
-import type { TextlintPluginOptions } from "@textlint/types";
 
-export class OrgProcessor {
+export class OrgProcessor implements TextlintPluginProcessor {
   config: TextlintPluginOptions;
   extensions: Array<string>;
-  constructor(config = {}) {
+  constructor(config: TextlintPluginOptions = {}) {
     this.config = config;
-    this.extensions = this.config.extensions ? this.config.extensions : [];
+    this.extensions = Array.isArray(config.extensions) ? (config.extensions as Array<string>) : [];
   }
 
   availableExtensions() {
@@ -16,12 +21,12 @@ export class OrgProcessor {
     ];
   }
 
-  processor(_ext: string) {
+  processor() {
     return {
-      preProcess(text: string, _filePath?: string) {
-        return parse(text);
+      preProcess(text: string): TxtDocumentNode {
+        return parse(text) as TxtDocumentNode;
       },
-      postProcess(messages: any[], filePath?: string) {
+      postProcess(messages: Array<TextlintMessage>, filePath?: string): TextlintPluginPostProcessResult {
         return {
           messages,
           filePath: filePath ? filePath : '<org>',
