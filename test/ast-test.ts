@@ -1,4 +1,6 @@
 import assert from 'power-assert';
+import fs from 'fs';
+import path from 'path';
 import { test, isTxtAST } from '@textlint/ast-tester';
 import { parse } from '../src/org-to-ast';
 
@@ -16,5 +18,15 @@ describe('Compliance tests', function () {
       assert(typeof AST.position.end.line === 'number');
       assert(typeof AST.position.end.column === 'number');
     });
+  });
+
+  describe('valid TxtAST for fixtures', function () {
+    const fixturesDir = path.join(__dirname, 'fixtures');
+    for (const name of fs.readdirSync(fixturesDir).filter((f) => f.endsWith('.org'))) {
+      it(name, function () {
+        const text = fs.readFileSync(path.join(fixturesDir, name), 'utf-8');
+        test(parse(text));
+      });
+    }
   });
 });

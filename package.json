@@ -32,8 +32,7 @@
   },
   "dependencies": {
     "@textlint/ast-node-types": "^16.1.4",
-    "date-fns": "^2.30.0",
-    "orga": "2.4.9",
+    "orga": "^5.0.0",
     "structured-source": "^4.0.0",
     "traverse": "^0.6.14"
   },
@@ -53,5 +52,8 @@
     "textlint-rule-max-comma": "^4.0.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
