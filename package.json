@@ -29,8 +29,6 @@
     },
     "dependencies": {
         "@textlint/ast-node-types": "^12.2.2",
-        "@types/date-fns": "^2.6.0",
-        "@types/node": "^22.10.3",
         "date-fns": "^2.30.0",
         "orga": "2.4.9",
         "structured-source": "^4.0.0",
@@ -40,6 +38,7 @@
         "@textlint/ast-tester": "^14.0.3",
         "@textlint/kernel": "^14.0.3",
         "@types/jest": "^29.0.0",
+        "@types/node": "^22.20.8",
         "@types/power-assert": "^1.5.3",
         "@types/traverse": "^0.6.37",
         "@typescript-eslint/eslint-plugin": "^5.2.0",
